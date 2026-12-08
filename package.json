@@ -1,0 +1,32 @@
+{
+  "name": "social-force-crowd-simulation",
+  "version": "1.0.0",
+  "description": "基于社会力模型的三维群体疏散模拟",
+  "author": "yeyu6523",
+  "private": true,
+  "main": "desktop.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.yeyu6523.crowdsimulation",
+    "productName": "群体疏散模拟",
+    "artifactName": "CrowdSimulation-${version}-win-x64.${ext}",
+    "files": [
+      "desktop.cjs",
+      "index.html",
+      "style.css",
+      "app.js",
+      "model.js",
+      "view.js"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    }
+  }
+}

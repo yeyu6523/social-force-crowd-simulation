@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1423">
+  <link rel="icon" href="data:,">
+  <title>群体疏散模拟 | 社会力模型</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="model.js"></script>
+  <script defer src="view.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="page-header">
+      <div class="title-group">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M7 14 16 9l9 5-9 5-9-5Z M7 18l9 5 9-5 M7 22l9 5 9-5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="5.5" r="1.5" fill="currentColor"/></svg>
+        </div>
+        <div><h1>群体疏散模拟</h1><p>社会力模型 <span class="separator">/</span> Helbing、Farkas 与 Vicsek · 2000</p></div>
+      </div>
+      <button type="button" class="subtle paper" id="open-model">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 4h11l3 3v13H5z M15 4v4h4 M8 12h8m-8 4h8" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        模型与文献
+      </button>
+    </header>
+
+    <div class="dashboard">
+      <section class="scene panel" aria-labelledby="scene-title">
+        <header class="section-head">
+          <div><h2 id="scene-title">疏散场景</h2><p id="scene-description">15 × 15 m · 单出口房间</p></div>
+          <div class="view-controls">
+            <div class="switch" role="group" aria-label="视角">
+              <button id="orbit" type="button" aria-pressed="true">三维</button>
+              <button id="top" type="button" aria-pressed="false">俯视</button>
+            </div>
+            <button class="subtle icon-button" id="reset-view" type="button" aria-label="重置视角" title="重置视角">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12" r="2" stroke="currentColor" stroke-width="1.5"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="viewport" id="viewport">
+          <canvas id="scene-canvas" role="img" aria-label="房间与行人的三维疏散场景"></canvas>
+          <div id="status" class="status" role="status" data-state="ready"><i></i><span>准备就绪</span></div>
+          <div class="viewport-hint" id="view-hint">拖动旋转 · 滚轮缩放</div>
+          <div class="scale" aria-hidden="true"><span></span><b>2 m</b></div>
+        </div>
+        <footer class="legend" aria-label="场景图例">
+          <span><i class="dot person"></i>行人</span>
+          <span><i class="dot load"></i>接触载荷升高</span>
+          <span><i class="door-key"></i>出口</span>
+        </footer>
+      </section>
+
+      <section class="settings panel" aria-labelledby="settings-title">
+        <header><h2 id="settings-title">模拟参数</h2><p>修改条件后重新开始</p></header>
+        <div class="settings-body">
+          <label for="layout">房间布局</label>
+          <select id="layout"><option value="single">单出口房间</option><option value="double">双出口房间</option></select>
+          <div class="slider">
+            <div><label for="count">行人数量</label><output id="count-value" for="count">100 人</output></div>
+            <input type="range" id="count" min="20" max="200" step="10" value="100">
+            <div class="bounds"><span>20 人</span><span>200 人</span></div>
+          </div>
+          <div class="slider">
+            <div><label for="speed">期望速度</label><output id="speed-value" for="speed">1.2 m/s</output></div>
+            <input type="range" id="speed" min="0.6" max="4" step="0.1" value="1.2">
+            <div class="bounds"><span>0.6 m/s</span><span>4.0 m/s</span></div>
+          </div>
+          <div class="slider">
+            <div><label for="width">单个出口宽度</label><output id="width-value" for="width">1.0 m</output></div>
+            <input type="range" id="width" min="0.8" max="3" step="0.1" value="1">
+            <div class="bounds"><span>0.8 m</span><span>3.0 m</span></div>
+          </div>
+          <div class="playback">
+            <span id="rate-label">播放速度</span>
+            <div class="switch rate" id="rates" role="group" aria-labelledby="rate-label">
+              <button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="2" aria-pressed="false">2×</button><button type="button" data-rate="4" aria-pressed="false">4×</button>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="toggle" class="primary"><span class="play-icon" aria-hidden="true"></span><span id="toggle-label">开始模拟</span></button>
+          <button type="button" id="reset" class="subtle reset" title="重置模拟" aria-label="重置模拟"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 10a7 7 0 1 1 .9 6M5 10V5m0 5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </section>
+
+      <section class="results panel" aria-labelledby="results-title">
+        <header class="section-head"><h2 id="results-title">疏散统计</h2><span class="chart-caption">累计撤离人数随时间变化</span></header>
+        <div class="results-body">
+          <dl class="metrics">
+            <div><dt>模拟时间</dt><dd><span id="time">0.0</span> <small>s</small></dd></div>
+            <div><dt>已撤离</dt><dd><span id="escaped">0</span> <small id="total">/ 100 人</small></dd></div>
+            <div><dt>近 5 秒撤离率</dt><dd><span id="flow">—</span> <small>人/s</small></dd></div>
+          </dl>
+          <div class="chart-wrap"><canvas id="chart" role="img" aria-label="累计撤离人数折线图"></canvas></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="model-dialog" aria-labelledby="model-title">
+    <header class="section-head"><h2 id="model-title">模型与文献</h2><form method="dialog"><button class="subtle" type="submit">关闭</button></form></header>
+    <div class="model-copy">
+      <p>每个行人的加速度由自行驱动、其他行人的作用力与墙面作用力之和除以质量得到。</p>
+      <div class="equation">mᵢ dvᵢ/dt = mᵢ(vᵢ⁰eᵢ⁰ − vᵢ)/τ + Σⱼ fᵢⱼ + Σ𝑊 fᵢ𝑊</div>
+      <dl>
+        <dt>自行驱动</dt><dd>速度在 0.5 s 的特征时间内趋向指向出口的期望速度。</dd>
+        <dt>行人间作用</dt><dd>距离越近，指数斥力越大。接触后增加法向压缩力和切向摩擦力。</dd>
+        <dt>墙面作用</dt><dd>通过墙段最近点计算指数斥力、压缩力和切向摩擦力。图例中的接触载荷取各法向压缩力大小之和。</dd>
+      </dl>
+      <p>运动在三维场景的地面上计算。双出口布局中，每名行人从初始位置选择最近的出口。改变期望速度或门宽时，采用相同的初始随机种子，便于对照。</p>
+      <p>D. Helbing, I. Farkas &amp; T. Vicsek. <a href="https://doi.org/10.1038/35035023" target="_blank" rel="noopener">Simulating dynamical features of escape panic</a>. <i>Nature</i> 407, 487–490 (2000).</p>
+    </div>
+  </dialog>
+</body>
+</html>
